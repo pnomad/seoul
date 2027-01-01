@@ -164,14 +164,6 @@ section.tips li { margin: 4px 0; }
     <p class="sub">대구 출발 → 서울(평일) → 대전 성심당 → 대구 · 팝업 · 빵 · 인형뽑기 · 전시</p>
   </header>
 
-  <div class="weekbox">
-    <label>여행 날짜 (숙소 1/4~8 예약 완료)</label>
-    <div class="seg">
-      <button class="chip" data-week="w2" aria-pressed="true">2027년 1/4(월)–8(금)</button>
-    </div>
-    <div class="verdict" id="verdict"></div>
-  </div>
-
   <nav class="bar" id="days" aria-label="일자"></nav>
 
   <div id="list"></div>
@@ -725,14 +717,6 @@ function buildDays() {
   });
 }
 
-function buildWeek() {
-  document.querySelectorAll("[data-week]").forEach(b => {
-    b.setAttribute("aria-pressed", String(b.dataset.week === state.week));
-    b.onclick = () => { state.week = b.dataset.week; save(); buildWeek(); render(); };
-  });
-  document.getElementById("verdict").innerHTML = WEEKS[state.week].verdict;
-}
-
 function buildChecklist() {
   const ul = document.getElementById("checklist");
   const done = load("checks", {});
@@ -751,7 +735,7 @@ function save() { store("view", { day: state.day, week: state.week }); }
 
 const saved = load("view", null);
 if (saved) { state.day = saved.day ?? 0; state.week = "w2"; }
-buildWeek(); buildDays(); buildChecklist(); render();
+buildDays(); buildChecklist(); render();
 </script>
 </body>
 </html>
