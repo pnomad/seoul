@@ -173,7 +173,6 @@ section.tips li { margin: 4px 0; }
   </div>
 
   <nav class="bar" id="days" aria-label="일자"></nav>
-  <div class="bar filters" id="cats" aria-label="카테고리"></div>
 
   <div id="list"></div>
 
@@ -726,22 +725,6 @@ function buildDays() {
   });
 }
 
-function buildCats() {
-  const box = document.getElementById("cats");
-  box.innerHTML = "";
-  Object.entries(CATS).forEach(([k, c]) => {
-    const b = document.createElement("button");
-    b.className = "chip" + (state.cats.has(k) ? "" : " off");
-    b.innerHTML = `<span class="dot" style="background:${c.hex}"></span>${c.label}`;
-    b.onclick = () => {
-      state.cats.has(k) ? state.cats.delete(k) : state.cats.add(k);
-      if (state.cats.size === 0) Object.keys(CATS).forEach(x => state.cats.add(x));
-      buildCats(); render();
-    };
-    box.appendChild(b);
-  });
-}
-
 function buildWeek() {
   document.querySelectorAll("[data-week]").forEach(b => {
     b.setAttribute("aria-pressed", String(b.dataset.week === state.week));
@@ -768,7 +751,7 @@ function save() { store("view", { day: state.day, week: state.week }); }
 
 const saved = load("view", null);
 if (saved) { state.day = saved.day ?? 0; state.week = "w2"; }
-buildWeek(); buildDays(); buildCats(); buildChecklist(); render();
+buildWeek(); buildDays(); buildChecklist(); render();
 </script>
 </body>
 </html>
