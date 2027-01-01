@@ -21,6 +21,12 @@
   --water: #b9d7ee;
   --land: #fffdf9;
   --gu-line: #d9cfc3;
+  --road: #ffffff;
+  --land-map: #f1ece4;
+  --road-major: #f7d9a0;
+  --park: #dcebd0;
+  --rail: #8d8379;
+  --sub: #5b7bb3;
   --outside: #efe9e1;
   --c-popup: #8b5cf6;
   --c-bread: #d97706;
@@ -36,13 +42,13 @@
   :root:not([data-theme="light"]) {
     --bg: #1b1817; --panel: #252120; --ink: #f2ece6; --muted: #a99e96; --line: #3a3330;
     --accent: #ff5a6e; --accent-soft: #3a1f24; --warn: #f2b84b; --warn-soft: #3a2f17;
-    --ok: #4ade80; --water: #1f4864; --land: #2a2523; --gu-line: #463d38; --outside: #1b1817; --shadow: 0 2px 10px rgba(0,0,0,.35); color-scheme: dark;
+    --ok: #4ade80; --water: #1f4864; --land: #2a2523; --gu-line: #463d38; --land-map: #2a2523; --road: #3d3532; --road-major: #6e5a3a; --park: #25332a; --rail: #8d8379; --sub: #7f9ed6; --outside: #1b1817; --shadow: 0 2px 10px rgba(0,0,0,.35); color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #1b1817; --panel: #252120; --ink: #f2ece6; --muted: #a99e96; --line: #3a3330;
   --accent: #ff5a6e; --accent-soft: #3a1f24; --warn: #f2b84b; --warn-soft: #3a2f17;
-  --ok: #4ade80; --water: #1f4864; --land: #2a2523; --gu-line: #463d38; --outside: #1b1817; --shadow: 0 2px 10px rgba(0,0,0,.35); color-scheme: dark;
+  --ok: #4ade80; --water: #1f4864; --land: #2a2523; --gu-line: #463d38; --land-map: #2a2523; --road: #3d3532; --road-major: #6e5a3a; --park: #25332a; --rail: #8d8379; --sub: #7f9ed6; --outside: #1b1817; --shadow: 0 2px 10px rgba(0,0,0,.35); color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
@@ -128,6 +134,12 @@ section.tips li { margin: 4px 0; }
 .mapnote { max-width: 220px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 6px 9px; font-size: 12px; box-shadow: var(--shadow); }
 .area { background: none; border: 0; box-shadow: none; color: var(--ink); font-size: 12px; font-weight: 700; text-shadow: 0 0 3px var(--land), 0 0 3px var(--land); }
 .area::before { display: none; }
+.st, .pk { background: none; border: 0; box-shadow: none; padding: 0; font-size: 11px; text-shadow: 0 0 2px var(--land), 0 0 2px var(--land), 0 0 3px var(--land); }
+.st { color: var(--sub); font-weight: 700; }
+.pk { color: #4f7a3f; }
+#map.tileless .st, #map.tileless .pk, #map.tileless .area { text-shadow: 0 0 2px var(--land-map), 0 0 2px var(--land-map), 0 0 3px var(--land-map); }
+.st::before, .pk::before { display: none; }
+#map.tileless { background: var(--land-map); }
 
 @media (max-width: 820px) {
   body { grid-template-columns: 100%; grid-template-rows: 45vh 55vh; }
@@ -139,7 +151,7 @@ section.tips li { margin: 4px 0; }
 <body>
 <aside id="side">
   <header>
-    <h1>🎄 서울 5박 6일 · 커플 동선</h1>
+    <h1>🎄 서울 4박 5일 · 커플 동선</h1>
     <p class="sub">대구 출발 → 서울(평일) → 대전 성심당 → 대구 · 팝업 · 빵 · 인형뽑기 · 전시</p>
   </header>
 
@@ -222,6 +234,7 @@ section.tips li { margin: 4px 0; }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="seoul-geo.js"></script>
+<script src="seoul-base.js"></script>
 <script>
 const CATS = {
   popup:   { label: "팝업",      color: "var(--c-popup)",   hex: "#8b5cf6", emoji: "🛍️" },
@@ -475,32 +488,67 @@ function drawBaseMap() {
   baseDrawn = true;
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   document.getElementById("map").classList.add("tileless");
-  // 구 경계 데이터는 동네 단위 정밀도라 너무 확대하면 한강 모양이 어긋나 보여서 확대 한도를 둡니다.
-  map.setMaxZoom(14);
-  if (map.getZoom() > 14) map.setZoom(14);
+  const B = window.SEOUL_BASE;
+  const cv = L.canvas({ padding: 0.3 });
+  const dec = a => { const o = []; let x = 0, y = 0; for (let i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; o.push([y / 1e5, x / 1e5]); } return o; };
   const base = L.layerGroup().addTo(map);
+  // 구 바탕(땅 색) + 구 경계
+  const guLabels = L.layerGroup();
   L.geoJSON(window.SEOUL_GEO.districts, {
-    interactive: false,
-    style: { color: css("--gu-line"), weight: 1, fillColor: css("--land"), fillOpacity: 1 },
+    interactive: false, renderer: cv,
+    style: { color: css("--gu-line"), weight: B ? 0.8 : 1, fillColor: css(B ? "--land-map" : "--land"), fillOpacity: 1 },
     onEachFeature: (f, lyr) => L.tooltip({ permanent: true, direction: "center", className: "gu", interactive: false })
-      .setLatLng(lyr.getBounds().getCenter()).setContent(f.properties.name).addTo(base),
+      .setLatLng(lyr.getBounds().getCenter()).setContent(f.properties.name).addTo(guLabels),
   }).addTo(base);
-  // 한강: 실제 폭(약 900m)에 맞춰 줌마다 선 두께를 다시 계산
-  const river = window.SEOUL_GEO.river.map(line =>
-    L.polyline(line, { color: css("--water"), opacity: 1, lineCap: "round", lineJoin: "round", interactive: false }).addTo(base));
-  const fitRiver = () => {
-    const pxPerM = 256 * Math.pow(2, map.getZoom()) / (40075016 * Math.cos(37.53 * Math.PI / 180));
-    river.forEach(l => l.setStyle({ weight: Math.max(5, Math.min(600, 900 * pxPerM)) }));
-  };
-  map.on("zoomend", fitRiver); fitRiver();
-  [["한강", 37.5175, 126.985], ["명동·을지로", 37.5655, 126.9905], ["광화문·서촌", 37.5835, 126.972], ["용산", 37.535, 126.958],
+  const areaLabels = L.layerGroup();
+  [["명동·을지로", 37.5655, 126.9905], ["광화문·서촌", 37.5835, 126.972], ["용산", 37.535, 126.958],
    ["여의도", 37.5215, 126.917], ["홍대·연남", 37.5625, 126.913], ["성수", 37.5475, 127.054], ["건대", 37.5455, 127.077],
-   ["잠실", 37.5075, 127.097], ["대전 원도심", 36.331, 127.428]].forEach(([n, la, ln]) =>
-    L.tooltip({ permanent: true, direction: "center", className: "area", interactive: false }).setLatLng([la, ln]).setContent(n).addTo(base));
+   ["잠실", 37.5075, 127.097], ["과천", 37.435, 127.0], ["대전 원도심", 36.331, 127.428]].forEach(([n, la, ln]) =>
+    L.tooltip({ permanent: true, direction: "center", className: "area", interactive: false }).setLatLng([la, ln]).setContent(n).addTo(areaLabels));
+  if (!B) {
+    // 자세한 데이터가 없을 때: 예전 방식(구 경계 + 한강 중심선)
+    map.setMaxZoom(14);
+    const river = window.SEOUL_GEO.river.map(line =>
+      L.polyline(line, { color: css("--water"), opacity: 1, lineCap: "round", lineJoin: "round", interactive: false }).addTo(base));
+    const fitRiver = () => {
+      const pxPerM = 256 * Math.pow(2, map.getZoom()) / (40075016 * Math.cos(37.53 * Math.PI / 180));
+      river.forEach(l => l.setStyle({ weight: Math.max(5, Math.min(600, 900 * pxPerM)) }));
+    };
+    map.on("zoomend", fitRiver); fitRiver();
+    guLabels.addTo(base); areaLabels.addTo(base);
+    return;
+  }
+  map.setMaxZoom(18);
+  const poly = (rings, style) => L.polygon(rings.map(dec), Object.assign({ interactive: false, renderer: cv, stroke: false, fillOpacity: 1 }, style));
+  B.park.forEach(r => poly(r, { fillColor: css("--park") }).addTo(base));
+  B.water.forEach(r => poly(r, { fillColor: css("--water") }).addTo(base));
+  const lines = (arr, style) => { const g = L.layerGroup(); arr.forEach(a => L.polyline(dec(a), Object.assign({ interactive: false, renderer: cv, lineCap: "round", lineJoin: "round" }, style)).addTo(g)); return g; };
+  const minor = lines(B.minor, { color: css("--road"), weight: 3 });
+  const mid = lines(B.mid, { color: css("--road"), weight: 4 });
+  const major = lines(B.major, { color: css("--road-major"), weight: 5 });
+  const rail = lines(B.rail, { color: css("--rail"), weight: 2, dashArray: "6 4" });
+  const sub = lines(B.sub, { color: css("--sub"), weight: 2.5, opacity: 0.8, dashArray: "2 5" });
+  const stations = L.layerGroup(), parkNames = L.layerGroup(), bigParks = L.layerGroup();
+  B.st.forEach(([n, x, y]) => {
+    L.circleMarker([y, x], { radius: 3.5, weight: 1.5, color: css("--sub"), fillColor: "#fff", fillOpacity: 1, interactive: false, renderer: cv }).addTo(stations);
+    L.tooltip({ permanent: true, direction: "right", offset: [4, 0], className: "st", interactive: false }).setLatLng([y, x]).setContent(n).addTo(stations);
+  });
+  B.parkLabels.forEach(([n, x, y, big]) =>
+    L.tooltip({ permanent: true, direction: "center", className: "pk", interactive: false }).setLatLng([y, x]).setContent(n).addTo(big ? bigParks : parkNames));
+  // 줌에 따라 보여 줄 것을 바꿉니다: 멀리서는 큰길·구 이름, 가까이서는 골목·역·공원 이름
+  const show = (lyr, on) => on ? (map.hasLayer(lyr) || lyr.addTo(map)) : map.removeLayer(lyr);
+  const byZoom = () => {
+    const z = map.getZoom();
+    show(rail, z >= 12); show(sub, z >= 13); show(major, z >= 11); show(mid, z >= 13); show(minor, z >= 15);
+    const w = z >= 17 ? 2.2 : z >= 16 ? 1.6 : 1;
+    minor.eachLayer(l => l.setStyle({ weight: 3 * w })); mid.eachLayer(l => l.setStyle({ weight: 4 * w })); major.eachLayer(l => l.setStyle({ weight: 5 * w }));
+    show(guLabels, z <= 12); show(areaLabels, z <= 13); show(bigParks, z >= 13); show(stations, z >= 14); show(parkNames, z >= 15);
+  };
+  map.on("zoomend", byZoom); byZoom();
   const note = L.control({ position: "topright" });
   note.onAdd = () => {
     const div = L.DomUtil.create("div", "mapnote");
-    div.textContent = "구 경계 지도예요. 길찾기는 목록의 장소 사이 ‘카카오맵 · 구글’ 버튼으로.";
+    div.innerHTML = "확대하면 골목·역 이름까지 보여요. 길찾기는 목록의 ‘카카오맵 · 구글’ 버튼으로.<br><small>© OpenStreetMap 기여자 · Overture Maps</small>";
     return div;
   };
   note.addTo(map);

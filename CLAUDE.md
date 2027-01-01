@@ -5,6 +5,7 @@
   - 아티팩트: https://claude.ai/artifact/1N9WnHg1v644rH36AGd26h ("서울 4박 5일 지도")
   - 아티팩트는 단일 HTML 빌드본이다. Artifact `read`(path `index.html`)로 받아서 `index.html`과 같은 문자열 치환을 적용한 뒤, 같은 URL로 다시 publish 한다.
   - 마지막 `<script>`를 뽑아 `node --check`로 문법을 확인한다.
+  - 아티팩트는 `index.html`(art 빌드) + `seoul-base.js`(바탕 지도 데이터) 두 파일로 publish 한다. 일정 장소가 새 동네로 바뀌면 골목 데이터(장소 1.3km 안만 포함)를 다시 뽑아야 할 수 있다.
   - 일정표 아티팩트(https://claude.ai/artifact/9G6J4ejQL4bqqhH8xxao6q, "서울 일정표")는 시간·장소만 보여 주는 `schedule.html`이다. 일정을 바꾸면 `index.html`의 DAYS에서 다시 만들고(스크래치 sched.js와 같은 방식) 이 아티팩트도 갱신한다.
 - 브랜치는 `claude/eager-feynman-r7ckow`이다. 커밋하고 push까지 한다. PR은 요청이 있을 때만 만든다.
 - 사용자 선호
