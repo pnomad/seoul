@@ -111,6 +111,15 @@ ol.stops li.active { outline: 2px solid var(--accent); }
 ol.stops li.leg { display: block; background: none; border: 0; box-shadow: none; cursor: default; margin: -2px 0 -2px 22px; padding: 2px 0 2px 18px; border-left: 2px dotted var(--line); font-size: 12px; color: var(--muted); }
 .move { color: var(--muted); font-size: 12px; padding: 0 16px 0 56px; margin-top: -4px; }
 section.tips { padding: 4px 16px 24px; }
+details > summary { cursor: pointer; list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::after { content: " ▾"; font-size: 11px; }
+details[open] > summary::after { content: " ▴"; }
+details.fold > summary, details.more > summary { font-size: 12px; color: var(--accent); font-weight: 600; margin-top: 4px; display: inline-block; }
+ol.stops li.leg details > summary { color: var(--muted); }
+ol.stops li.leg details[open] { color: var(--muted); }
+.warnmark { font-size: 12px; }
+section.tips details.tipsec > summary { font-size: 15px; font-weight: 700; margin: 18px 0 6px; color: var(--ink); }
 section.tips h3 { font-size: 15px; margin: 18px 0 6px; }
 section.tips ul { margin: 0; padding-left: 18px; font-size: 13px; }
 section.tips li { margin: 4px 0; }
@@ -634,11 +643,11 @@ function renderList(days) {
     const head = document.createElement("div");
     head.className = "dayhead";
     const foods = d.stops.filter(s => s.cat === "food");
-    head.innerHTML = `<h2>${d.title}</h2><p>${d.note}</p>
-      <p class="routehint">🧭 길찾기는 장소 사이 회색 줄의 <b>카카오맵 · 구글</b> 버튼으로 구간별로 열어요 (대중교통).</p>
-      ${foods.length ? `<div class="foodbox"><b>🍽️ 오늘의 맛집</b>${foods.map(f =>
+    head.innerHTML = `<h2>${d.title}</h2><details class="fold"><summary>하루 흐름 보기</summary><p>${d.note}</p>
+      <p class="routehint">🧭 길찾기는 장소 사이 이동 줄을 펼쳐서 <b>카카오맵 · 구글</b> 버튼으로 구간별로 열어요 (대중교통).</p></details>
+      ${foods.length ? `<details class="fold"><summary>🍽️ 오늘의 맛집</summary><div class="foodbox">${foods.map(f =>
         `<div>${f.t} <a href="${naver(f.q)}" target="_blank" rel="noopener">${f.name}</a>${(f.alts || []).map(a =>
-          ` · <span class="alt">대안</span> <a href="${naver(a.q)}" target="_blank" rel="noopener">${a.name}</a>`).join("")}</div>`).join("")}</div>` : ""}`;
+          ` · <span class="alt">대안</span> <a href="${naver(a.q)}" target="_blank" rel="noopener">${a.name}</a>`).join("")}</div>`).join("")}</div></details>` : ""}`;
     el.appendChild(head);
     const ol = document.createElement("ol");
     ol.className = "stops";
@@ -653,7 +662,9 @@ function renderList(days) {
         const links = (!prev.noRoute && s.cat !== "move")
           ? ` <span class="leglinks">길찾기 <a href="${legKakao(prev.q, s.q)}" target="_blank" rel="noopener">카카오맵</a> · <a href="${legGoogle(prev.q, s.q)}" target="_blank" rel="noopener">구글</a></span>`
           : "";
-        mv.innerHTML = esc(s.go) + links;
+        const k = s.go.indexOf(" · ");
+        const short = k > 0 ? s.go.slice(0, k) : s.go, rest = k > 0 ? s.go.slice(k + 3) : "";
+        mv.innerHTML = (rest || links) ? `<details><summary>${esc(short)}</summary>${esc(rest)}${links}</details>` : esc(s.go);
         ol.appendChild(mv);
       }
       const li = document.createElement("li");
@@ -666,7 +677,8 @@ function renderList(days) {
         <div class="num" style="background:${c.hex}">${i + 1}</div>
         <div>
           <div class="t">${s.t}</div>
-          <div class="name">${s.name}<span class="cat" style="background:${c.hex}">${c.emoji} ${c.label}</span></div>
+          <div class="name">${s.name}<span class="cat" style="background:${c.hex}">${c.emoji} ${c.label}</span>${s.warn ? ' <span class="warnmark" title="주의 사항 있음">⚠️</span>' : ""}</div>
+          <details class="more"><summary>자세히</summary>
           <div class="desc">${s.desc}</div>
           ${(tags || warn || avTag) ? `<div class="tags">${tags}${avTag}${warn}</div>` : ""}
           ${s.alts ? `<div class="alts">${s.alts.map(a =>
@@ -675,9 +687,10 @@ function renderList(days) {
             <a href="${naver(s.q)}" target="_blank" rel="noopener">네이버지도 ↗</a>
             <a href="${kakao(s.q)}" target="_blank" rel="noopener">카카오맵 ↗</a>
           </div>
+          </details>
         </div>`;
       li.addEventListener("click", e => {
-        if (e.target.closest("a")) return;
+        if (e.target.closest("a") || e.target.closest("details.more > :not(summary)")) return;
         const m = markerIndex.get(`${d.id}-${i}`);
         document.querySelectorAll("ol.stops li.active").forEach(x => x.classList.remove("active"));
         li.classList.add("active");
@@ -688,6 +701,15 @@ function renderList(days) {
     el.appendChild(ol);
   });
 }
+
+// 아래쪽 안내(숙소·체크리스트·팁·출처)는 제목만 보이게 접어 둡니다.
+document.querySelectorAll("section.tips h3").forEach(h => {
+  const det = document.createElement("details"); det.className = "tipsec";
+  const sum = document.createElement("summary"); sum.innerHTML = h.innerHTML; det.appendChild(sum);
+  let n = h.nextElementSibling;
+  while (n && n.tagName !== "H3") { const nx = n.nextElementSibling; det.appendChild(n); n = nx; }
+  h.replaceWith(det);
+});
 
 // ---------- controls ----------
 function buildDays() {
