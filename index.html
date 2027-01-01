@@ -115,7 +115,15 @@ details > summary { cursor: pointer; list-style: none; }
 details > summary::-webkit-details-marker { display: none; }
 details > summary::after { content: " ▾"; font-size: 11px; }
 details[open] > summary::after { content: " ▴"; }
-details.fold > summary, details.more > summary { font-size: 12px; color: var(--accent); font-weight: 600; margin-top: 4px; display: inline-block; }
+details.fold > summary { font-size: 12px; color: var(--accent); font-weight: 600; margin-top: 4px; display: inline-block; }
+details.more > summary { display: flex; gap: 6px; align-items: baseline; }
+details.more > summary::after { margin-left: auto; color: var(--muted); }
+details.more > summary .t { flex: none; font-size: 12px; }
+details.more > summary .name { font-size: 14px; line-height: 1.35; }
+details.more[open] > summary { margin-bottom: 4px; }
+ol.stops li { padding: 7px 10px !important; margin: 5px 0 !important; grid-template-columns: 22px 1fr !important; gap: 8px !important; align-items: start; }
+ol.stops li .num { width: 22px; height: 22px; font-size: 12px; }
+ol.stops li.leg { margin: -3px 0 -3px 20px !important; padding: 0 0 0 14px !important; }
 ol.stops li.leg details > summary { color: var(--muted); }
 ol.stops li.leg details[open] { color: var(--muted); }
 .warnmark { font-size: 12px; }
@@ -667,9 +675,7 @@ function renderList(days) {
       li.innerHTML = `
         <div class="num" style="background:${c.hex}">${i + 1}</div>
         <div>
-          <div class="t">${s.t}</div>
-          <div class="name">${s.name}<span class="cat" style="background:${c.hex}">${c.emoji} ${c.label}</span>${s.warn ? ' <span class="warnmark" title="주의 사항 있음">⚠️</span>' : ""}</div>
-          <details class="more"><summary>자세히</summary>
+          <details class="more"><summary><span class="t">${s.t}</span><span class="name">${s.name}</span>${s.warn ? '<span class="warnmark" title="주의 사항 있음">⚠️</span>' : ""}</summary>
           <div class="desc">${s.desc}</div>
           ${(tags || warn || avTag) ? `<div class="tags">${tags}${avTag}${warn}</div>` : ""}
           ${s.alts ? `<div class="alts">${s.alts.map(a =>
